@@ -118,6 +118,7 @@ def le(n: int) -> bytes:
 
 
 def le_key(n: int) -> bytes:
+    """A, B and S on 32 bytes, zero bytes included, as the client hashes them."""
     return n.to_bytes(KEY_BYTES, "little")
 
 
@@ -165,8 +166,13 @@ def challenge_packet(client: Client, username: str) -> bytes:
 
 
 def session_key(S: int) -> bytes:
-    """SRP6::HashSessionKey: SHA1 of the even and odd bytes of S, interleaved."""
-    s_bytes = le_key(S)
+    """SRP6::HashSessionKey: SHA1 of the even and odd bytes of S, interleaved.
+
+    The zero bytes at the start of the little-endian S are dropped, plus one
+    more byte if an odd number of bytes remains.
+    """
+    s_bytes = le_key(S).lstrip(b"\x00")
+    s_bytes = s_bytes[len(s_bytes) % 2:]
     even = sha1(s_bytes[0::2])
     odd = sha1(s_bytes[1::2])
     return bytes(b for pair in zip(even, odd) for b in pair)
@@ -199,15 +205,12 @@ def login(client: Client, host: str, port: int, username: str, password: str, ti
         # Client side of the WoW SRP6 variant (see src/shared/Auth/SRP6.cpp).
         a = secrets.randbits(EPHEMERAL_BITS) | 1
         A = pow(G, a, N)
-        u = int.from_bytes(sha1(le(A), le(B)), "little")
-        s_num = int.from_bytes(salt, "little")
-        x = int.from_bytes(sha1(le(s_num), sha1(f"{username}:{password}".encode())), "little")
+        u = int.from_bytes(sha1(le_key(A), le_key(B)), "little")
+        x = int.from_bytes(sha1(salt, sha1(f"{username}:{password}".encode())), "little")
         S = pow((B - K_MULT * pow(G, x, N)) % N, a + u * x, N)
         K = session_key(S)
-        k_num = int.from_bytes(K, "little")
         t3 = bytes(x1 ^ x2 for x1, x2 in zip(sha1(le(N)), sha1(le(G))))
-        M1 = sha1(le(int.from_bytes(t3, "little")), sha1(username.encode()),
-                  le(s_num), le(A), le(B), le(k_num))
+        M1 = sha1(t3, sha1(username.encode()), salt, le_key(A), le_key(B), K)
 
         # The version hash stays empty: StrictVersionCheck is off by default.
         proof = (bytes([CMD_AUTH_LOGON_PROOF]) + le_key(A) + M1 + bytes(SHA1_BYTES)
@@ -220,7 +223,7 @@ def login(client: Client, host: str, port: int, username: str, password: str, ti
             raise RuntimeError(f"logon proof refused: {LOGON_RESULTS.get(error, hex(error))}")
         M2 = recv_exact(sock, SHA1_BYTES)
         recv_exact(sock, layout.proof_trailer.size)
-        if M2 != sha1(le(A), le(int.from_bytes(M1, "little")), le(k_num)):
+        if M2 != sha1(le_key(A), M1, K):
             raise RuntimeError("the server proof does not match")
 
         sock.sendall(bytes([CMD_REALM_LIST]) + bytes(REALM_LIST_REQUEST_PADDING))
