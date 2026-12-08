@@ -101,11 +101,11 @@ The images workflow publishes the images with the tags `<date>-<core commit>` an
 
 ## Releases
 
-To release the chart, wait until the pin pull request merges. Set `version` in `charts/cmangos/Chart.yaml` to the new version. Commit the change to `main`. Then push the matching tag:
+To release the chart, wait until the pin pull request merges. Set `version` in `charts/cmangos/Chart.yaml` to the new version. Commit the change to `main`. Then push a signed annotated tag that matches the version:
 
 ```sh
 version="$(sed -n 's/^version: //p' charts/cmangos/Chart.yaml)"
-git tag "chart-v$version" && git push origin "chart-v$version"
+git tag -s -m "chart-v$version" "chart-v$version" && git push origin "chart-v$version"
 ```
 
 The release workflow stops if the tag does not match `version`. Then it packages the README and the LICENSE with the chart, and it signs the chart with cosign. It also pushes `artifacthub-repo.yml` to the chart repository, so that Artifact Hub shows the chart as a verified publisher. It writes the images of all three expansions to the `artifacthub.io/images` annotation, so that Artifact Hub scans them for vulnerabilities.
