@@ -19,37 +19,37 @@ images:
     server:
       registry: ghcr.io
       repository: christianjacobsen/cmangos-classic-server
-      tag: "20261214-8c5ddfe"
-      digest: "sha256:6df7a56d320b9bdf36e3aa5669fec35b374232ef4dda55574cbfd9cb2711cbc5"
+      tag: "20261221-8c5ddfe"
+      digest: "sha256:bc6533da5036e97276335540772d1701f429069b507f3e37a13b360f6c46ed7e"
     # -- Database installer (target "db"). Must come from the same build as
     # the server image, because the SQL updates track the core revision.
     db:
       registry: ghcr.io
       repository: christianjacobsen/cmangos-classic-db
-      tag: "20261214-8c5ddfe"
-      digest: "sha256:76271201480d2a1f865d52fa32b2e0446d57cb9cdb5158968d694031b0445c44"
+      tag: "20261221-8c5ddfe"
+      digest: "sha256:a6b1f4c84375ea1c9831f09aff0b03b2f8cf3f5102521d08c893a2fbeb08e56f"
   tbc:
     server:
       registry: ghcr.io
       repository: christianjacobsen/cmangos-tbc-server
-      tag: "20261214-52de15f"
-      digest: "sha256:56f8fb4aac73dcbde37f2920fbe213c813d1f507fdd16f6fde546d34020fdaac"
+      tag: "20261221-52de15f"
+      digest: "sha256:30dbd62b687748553ece3a2c0aae0780b424e4902c56c2c860ecff7284ddc2f6"
     db:
       registry: ghcr.io
       repository: christianjacobsen/cmangos-tbc-db
-      tag: "20261214-52de15f"
-      digest: "sha256:1fe3851be3af30964b5091eac62bd154c12aeb5106c0971a1db725e36e3ba6b6"
+      tag: "20261221-52de15f"
+      digest: "sha256:077cff941e52b253eb85f5dc7a1f6a8666f15c601ab7f3751a5a8eba6b37045d"
   wotlk:
     server:
       registry: ghcr.io
       repository: christianjacobsen/cmangos-wotlk-server
-      tag: "20261214-925fab4"
-      digest: "sha256:b3524963277e7df828f3f2e2a53158a1a9389f9f18f78a54cab36db109e22d8f"
+      tag: "20261221-925fab4"
+      digest: "sha256:c211432025e03e11c722c793816af2fbadf4278c4823803964bdbc66ca9e4b1e"
     db:
       registry: ghcr.io
       repository: christianjacobsen/cmangos-wotlk-db
-      tag: "20261214-925fab4"
-      digest: "sha256:0e6d2e14a75b28af0fe95b440008209c8fbfbee8c1a1110a20a45ad78e262b93"
+      tag: "20261221-925fab4"
+      digest: "sha256:53a59994ef4930aa0b9132ecec226c96ff00a979268deed4317f48da96dfec88"
   # -- kubectl, for the init containers that wait for the db-init Job.
   # renovate: datasource=docker depName=registry.k8s.io/kubectl
   kubectl:
@@ -102,8 +102,8 @@ mysql:
   image:
     registry: ghcr.io
     repository: christianjacobsen/cmangos-mysql
-    tag: "9.7.4-20261214"
-    digest: "sha256:621d94e821289ab63f3a92c520a9bc6234b2b8c3bfcb04018ac8cf80f8d5847d"
+    tag: "9.7.4-20261221"
+    digest: "sha256:5f4d367fb37383f803da26c2fea013c55a11eb0289c461e90e6332954026413c"
   # -- Root password. Empty = generated and kept across upgrades. MySQL reads
   # it only when it initializes an empty data directory.
   rootPassword: ""
