@@ -95,10 +95,19 @@ SQL
   fi
 fi
 
-fresh_realmd=0
+# realmd.sql ships ADMINISTRATOR, GAMEMASTER, MODERATOR and PLAYER with the
+# user name as the password. Remove them from a fresh database only, so that
+# the Job never deletes accounts that somebody created later. The removal goes
+# in the session that loads the file: a retry of a failed Job finds the realmd
+# tables, and no longer sees a fresh database.
 if [ "$(table_count "$DB_REALMD")" = 0 ]; then
-  load_sql "$DB_REALMD" "$CORE_PATH/sql/base/realmd.sql"
-  fresh_realmd=1
+  log "applying realmd.sql to $DB_REALMD"
+  remove_defaults=""
+  if [ "$REMOVE_DEFAULT_ACCOUNTS" = 1 ]; then
+    log "removing the default accounts"
+    remove_defaults="DELETE FROM account WHERE username IN ('ADMINISTRATOR', 'GAMEMASTER', 'MODERATOR', 'PLAYER');"
+  fi
+  { cat "$CORE_PATH/sql/base/realmd.sql"; printf '\n%s\n' "$remove_defaults"; } | app "$DB_REALMD"
 fi
 if [ "$(table_count "$DB_CHARACTERS")" = 0 ]; then
   load_sql "$DB_CHARACTERS" "$CORE_PATH/sql/base/characters.sql"
@@ -197,16 +206,6 @@ if [ "${#set_parts[@]}" -gt 0 ]; then
   sql="UPDATE realmlist SET $(IFS=,; echo "${set_parts[*]}") WHERE id = $REALM_ID;"
   log "$sql"
   app "$DB_REALMD" -e "$sql"
-fi
-
-# realmd.sql ships ADMINISTRATOR, GAMEMASTER, MODERATOR and PLAYER with the
-# user name as the password. Remove them from a fresh database only, so that
-# the Job never deletes accounts that somebody created later.
-if [ "$fresh_realmd" = 1 ] && [ "$REMOVE_DEFAULT_ACCOUNTS" = 1 ]; then
-  log "removing the default accounts"
-  app "$DB_REALMD" <<'SQL'
-DELETE FROM account WHERE username IN ('ADMINISTRATOR', 'GAMEMASTER', 'MODERATOR', 'PLAYER');
-SQL
 fi
 
 cmangos-srp6 --self-test
