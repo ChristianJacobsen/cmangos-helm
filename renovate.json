@@ -75,19 +75,6 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "groupName": "all non-major dependencies",
       "groupSlug": "all-minor-patch"
-    },
-    {
-      "description": "TODO: remove once the chart runs cores that keep their settings in mangosd.db and realmd.db (mangos-classic 0c38f3d7a) instead of mangosd.conf and realmd.conf. Until then, the cores, their databases and playerbots stay at the pins of chart 0.3.10.",
-      "matchDepNames": [
-        "https://github.com/cmangos/mangos-classic",
-        "https://github.com/cmangos/classic-db",
-        "https://github.com/cmangos/mangos-tbc",
-        "https://github.com/cmangos/tbc-db",
-        "https://github.com/cmangos/mangos-wotlk",
-        "https://github.com/cmangos/wotlk-db",
-        "https://github.com/cmangos/playerbots"
-      ],
-      "enabled": false
     }
   ]
 }

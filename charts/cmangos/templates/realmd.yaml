@@ -65,7 +65,7 @@ spec:
         - name: realmd
           image: {{ include "cmangos.image" (dict "ctx" . "component" "server") }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
-          command: ["/opt/cmangos/bin/realmd", "-c", "/opt/cmangos/etc/realmd.conf"]
+          command: ["/opt/cmangos/bin/realmd", "--use", "/opt/cmangos/settings/realmd.db"]
           env:
             {{- include "cmangos.db.passwordEnv" . | nindent 12 }}
             {{- include "cmangos.confEnv" (dict "prefix" "Realmd_" "config" $config) | trim | nindent 12 }}
@@ -85,6 +85,8 @@ spec:
               port: auth
             periodSeconds: 20
           volumeMounts:
+            - name: settings
+              mountPath: /opt/cmangos/settings
             - name: logs
               mountPath: /opt/cmangos/logs
             - name: tmp
@@ -94,6 +96,8 @@ spec:
           resources:
             {{- toYaml .Values.realmd.resources | nindent 12 }}
       volumes:
+        - name: settings
+          emptyDir: {}
         - name: logs
           emptyDir: {}
         - name: tmp

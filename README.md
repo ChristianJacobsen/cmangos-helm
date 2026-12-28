@@ -245,7 +245,13 @@ Warning: do not type passwords in the attached console. The console echoes your 
 
 ## Configuration
 
-You can set any key from `mangosd.conf.dist` (`mangosd.config`), `realmd.conf.dist` (`realmd.config`), `aiplayerbot.conf.dist` (`playerbots.config`), and `ahbot.conf.dist` (`ahbot.config`). Use the key exactly as the file writes it:
+You can set any configuration key of `mangosd` (`mangosd.config`), `realmd` (`realmd.config`), the playerbots (`playerbots.config`), and the auction house bot (`ahbot.config`). Use each key exactly as the server writes it. To list the keys with their default values and explanations, run a server with `--settings` and a part of the key:
+
+```sh
+kubectl exec deploy/cmangos-mangosd -- /opt/cmangos/bin/mangosd --use /tmp/list.db --settings Rate.XP
+```
+
+Then put the keys in the values:
 
 ```yaml
 mangosd:
@@ -259,6 +265,8 @@ realmd:
 ```
 
 The chart sets the database connections, the data folder, the ports, and the remote consoles. For environment variables without a configuration key, use `mangosd.extraEnv` and `realmd.extraEnv`.
+
+Each new pod makes the configuration databases of the servers again, from the values. A change with the `config set` console command lasts until the pod is replaced, for example at the next upgrade. To keep a change, put it in the values.
 
 The servers log to stdout only. To keep a log file, set its key, for example `mangosd.config.LogFile: Server.log`. At the default `LogLevel = 1`, `mangosd` logs an "Avg Diff" line about every 3 seconds. To make the log quieter, set `mangosd.config.LogLevel: 0`.
 

@@ -157,12 +157,7 @@ spec:
         - name: mangosd
           image: {{ include "cmangos.image" (dict "ctx" . "component" "server") }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
-          command:
-            - /opt/cmangos/bin/mangosd
-            - --config
-            - /opt/cmangos/etc/mangosd.conf
-            - --ahbot
-            - /opt/cmangos/etc/ahbot.conf
+          command: ["/opt/cmangos/bin/mangosd", "--use", "/opt/cmangos/settings/mangosd.db"]
           # The mangosd console reads stdin: kubectl attach -it deploy/{{ $fullname }}-mangosd
           stdin: true
           tty: true
@@ -198,6 +193,8 @@ spec:
             - name: data
               mountPath: /opt/cmangos/data
               readOnly: true
+            - name: settings
+              mountPath: /opt/cmangos/settings
             - name: logs
               mountPath: /opt/cmangos/logs
             - name: tmp
@@ -209,6 +206,8 @@ spec:
       volumes:
         - name: data
           {{- include "cmangos.dataVolume" . | nindent 10 }}
+        - name: settings
+          emptyDir: {}
         - name: logs
           emptyDir: {}
         - name: tmp

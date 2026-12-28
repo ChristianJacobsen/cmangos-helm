@@ -62,7 +62,8 @@ RUN --mount=type=cache,target=/ccache,id=cmangos-${EXPANSION}-ccache \
     rm -rf /build
 RUN git -C /src/core rev-parse HEAD > /opt/cmangos/REVISION
 
-# Boost links statically (Boost_USE_STATIC_LIBS in the core CMakeLists.txt).
+# Boost, zlib, bzip2 and SQLite link statically (Boost_USE_STATIC_LIBS and the
+# dependency downloads of the core), and Boost.MySQL replaces the MySQL client.
 FROM ${UBUNTU_IMAGE} AS runtime
 ARG DEBIAN_FRONTEND=noninteractive
 ARG APP_UID
@@ -71,8 +72,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates curl unzip xz-utils \
-      libmysqlclient21 libssl3t64 zlib1g libbz2-1.0 \
+      ca-certificates curl unzip xz-utils libssl3t64 \
  && userdel --remove ubuntu \
  && groupadd --gid "$APP_UID" cmangos \
  && useradd --uid "$APP_UID" --gid "$APP_UID" --home-dir /opt/cmangos --no-create-home --shell /usr/sbin/nologin cmangos
@@ -82,25 +82,25 @@ ARG APP_UID
 ARG EXPANSION
 COPY --from=builder /opt/cmangos /opt/cmangos
 COPY --chmod=0755 scripts/extract-client-data.sh /usr/local/bin/cmangos-extract
-# The servers refuse to start without a .conf file. The chart sets the values
-# through Mangosd_*, Realmd_* and PlayerBots_* environment variables.
+# The servers keep their settings in SQLite files (mangosd.db, realmd.db and
+# one per module) in the folder of --use, and make them when they are missing.
+# A .conf file in /opt/cmangos/etc would be imported and renamed there, so the
+# image ships none. The chart sets the values through Mangosd_*, Realmd_* and
+# PlayerBots_* environment variables, which the servers read at each start and
+# never write to the files.
 RUN set -eux; \
-    cd /opt/cmangos/etc; \
-    for f in *.conf.dist; do cp "$f" "${f%.dist}"; done; \
-    mkdir -p /opt/cmangos/data /opt/cmangos/logs; \
-    chown cmangos:cmangos /opt/cmangos/logs; \
+    mkdir -p /opt/cmangos/data /opt/cmangos/logs /opt/cmangos/settings; \
+    chown cmangos:cmangos /opt/cmangos/logs /opt/cmangos/settings; \
     ldd /opt/cmangos/bin/mangosd /opt/cmangos/bin/realmd /opt/cmangos/bin/tools/* 2>/dev/null \
       | grep 'not found' && exit 1 || true
 ENV CMANGOS_EXPANSION=${EXPANSION} \
     Mangosd_DataDir=/opt/cmangos/data \
     Mangosd_LogsDir=/opt/cmangos/logs \
     Realmd_LogsDir=/opt/cmangos/logs
-# The playerbots module reads ../etc/aiplayerbot.conf relative to the working
-# directory.
 WORKDIR /opt/cmangos/bin
 USER ${APP_UID}:${APP_UID}
 EXPOSE 3724 8085
-CMD ["/opt/cmangos/bin/mangosd", "-c", "/opt/cmangos/etc/mangosd.conf"]
+CMD ["/opt/cmangos/bin/mangosd", "--use", "/opt/cmangos/settings/mangosd.db"]
 
 FROM ${UBUNTU_IMAGE} AS db
 ARG DEBIAN_FRONTEND=noninteractive

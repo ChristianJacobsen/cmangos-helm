@@ -260,8 +260,8 @@ dbInit:
       memory: 512Mi
 
 realmd:
-  # -- realmd.conf keys, verbatim from realmd.conf.dist. The chart renders
-  # each key as a Realmd_<key> environment variable. Example:
+  # -- realmd settings, named as `realmd --settings` lists them. The chart
+  # renders each key as a Realmd_<key> environment variable. Example:
   #   config:
   #     WrongPass.MaxCount: 5
   config: {}
@@ -283,8 +283,8 @@ realmd:
       memory: 256Mi
 
 mangosd:
-  # -- mangosd.conf keys, verbatim from mangosd.conf.dist. The chart renders
-  # each key as a Mangosd_<key> environment variable. Example:
+  # -- mangosd settings, named as `mangosd --settings` lists them. The chart
+  # renders each key as a Mangosd_<key> environment variable. Example:
   #   config:
   #     Rate.XP.Kill: 3
   #     GameType: 1
