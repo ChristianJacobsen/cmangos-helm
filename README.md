@@ -291,7 +291,7 @@ ahbot:
 
 The chart lowers the number of random bots from 1000 to 50. More bots need more memory for `mangosd`. In a test with 10 bots, `mangosd` used about 2.1 GiB.
 
-On the first start with playerbots, the module builds an equipment cache in the characters database. That start took about 2 minutes. If the startup probe stops `mangosd` during the build, the cache stays incomplete. To build it again, stop `mangosd` and empty the table `ai_playerbot_equip_cache`.
+On the first start with playerbots, the module builds an equipment cache in the characters database. That start took about 2 minutes. If `mangosd` stops during the build, for example at an upgrade, the cache stays incomplete. To build it again, stop `mangosd` and empty the table `ai_playerbot_equip_cache`.
 
 ### Remote consoles
 

@@ -318,9 +318,9 @@ mangosd:
       memory: 4Gi
   startupProbe:
     periodSeconds: 10
-    # -- The world loads in seconds, but with playerbots the first start
-    # builds an equipment cache in the characters database for minutes. If
-    # the probe kills mangosd during that build, the cache stays incomplete.
+    # -- mangosd opens the world port before it connects to the databases
+    # and loads the world. The probe passes in seconds, and the pod is ready
+    # while the world loads. realmd shows the realm offline until then.
     failureThreshold: 180
   # -- The rollout includes the wait for the client-data Job, which takes
   # hours on slow nodes.
