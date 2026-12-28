@@ -66,7 +66,7 @@ The `expansion` value selects the game version:
 
 Each expansion has its own images, for example `cmangos-tbc-server` and `cmangos-tbc-db`. The expansion also sets the default database names, for example `tbcmangos` and `tbcrealmd`.
 
-To run more than one expansion, install one release for each expansion. If you change `expansion` on an existing release, the client-data Job stops with an error, because the data volume holds the data of the old expansion.
+To run more than one expansion, install one release for each expansion. If you change `expansion` on an existing release, the client-data Job stops with an error. The data volume holds the data of the old expansion.
 
 ## What the chart deploys
 
