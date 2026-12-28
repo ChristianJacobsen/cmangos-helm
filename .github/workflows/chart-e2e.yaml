@@ -8,6 +8,17 @@ on:
       tag:
         description: image tag to test
         default: latest
+  # The images workflow tests its builds before it moves latest and pins them.
+  workflow_call:
+    inputs:
+      tags:
+        description: JSON object from expansion to the image tag to test
+        type: string
+        required: true
+      image_pins:
+        description: JSON object from image name to its tag and digest, as the images workflow pins them
+        type: string
+        required: true
   schedule:
     - cron: "42 3 * * *" # nightly 03:42 UTC
 
@@ -25,7 +36,9 @@ jobs:
         expansion: [classic, tbc, wotlk]
     env:
       EXPANSION: ${{ matrix.expansion }}
-      TAG: ${{ inputs.tag || 'latest' }}
+      TAG: ${{ inputs.tags && fromJSON(inputs.tags)[matrix.expansion] || inputs.tag || 'latest' }}
+      MYSQL_TAG: ${{ inputs.image_pins && fromJSON(inputs.image_pins).mysql.tag || '' }}
+      MYSQL_DIGEST: ${{ inputs.image_pins && fromJSON(inputs.image_pins).mysql.digest || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -58,7 +71,12 @@ jobs:
       - name: install
         run: |
           set -euo pipefail
-          helm install cmangos charts/cmangos -n cmangos --create-namespace \
+          mysql=()
+          if [ -n "$MYSQL_TAG" ]; then
+            mysql=(--set "mysql.image.repository=$OWNER/cmangos-mysql"
+              --set "mysql.image.tag=$MYSQL_TAG" --set "mysql.image.digest=$MYSQL_DIGEST")
+          fi
+          helm install cmangos charts/cmangos -n cmangos --create-namespace "${mysql[@]}" \
             --set "expansion=$EXPANSION" \
             --set "images.$EXPANSION.server.registry=ghcr.io" \
             --set "images.$EXPANSION.server.repository=$OWNER/cmangos-$EXPANSION-server" \

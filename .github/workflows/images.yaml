@@ -167,16 +167,14 @@ jobs:
           set -euo pipefail
           # Sets digest to the index digest (not a platform digest), the value to pin.
           merge() {
-            local repo="$1" tag="$2" description t
+            local repo="$1" tag="$2" description
             # An index has no image labels, so GHCR reads these annotations.
             description="$(docker buildx imagetools inspect "$repo:$tag-amd64" \
               --format '{{ index .Image.Config.Labels "org.opencontainers.image.description" }}')"
-            for t in "$tag" latest; do
-              docker buildx imagetools create -t "$repo:$t" \
-                --annotation "index:org.opencontainers.image.source=$IMAGE_SOURCE" \
-                --annotation "index:org.opencontainers.image.description=$description" \
-                "$repo:$tag-amd64" "$repo:$tag-arm64"
-            done
+            docker buildx imagetools create -t "$repo:$tag" \
+              --annotation "index:org.opencontainers.image.source=$IMAGE_SOURCE" \
+              --annotation "index:org.opencontainers.image.description=$description" \
+              "$repo:$tag-amd64" "$repo:$tag-arm64"
             digest="$(docker buildx imagetools inspect "$repo:$tag" --format '{{ json .Manifest }}' | jq -r .digest)"
             echo "$repo:$tag@$digest"
             cosign sign --yes "$repo@$digest"
@@ -201,8 +199,53 @@ jobs:
           done
           echo "image_pins=$image_pins" >> "$GITHUB_OUTPUT"
 
-  pin:
+  e2e:
     needs: [meta, manifest]
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/chart-e2e.yaml
+    with:
+      tags: ${{ needs.meta.outputs.tags }}
+      image_pins: ${{ needs.manifest.outputs.image_pins }}
+
+  # The nightly e2e run and installs without a digest pull latest.
+  latest:
+    needs: [meta, manifest, e2e]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: move latest to the tested images
+        env:
+          REGISTRY: ${{ needs.meta.outputs.registry }}
+          PINS: ${{ needs.manifest.outputs.pins }}
+          IMAGE_PINS: ${{ needs.manifest.outputs.image_pins }}
+        run: |
+          set -euo pipefail
+          # From a single source, create copies the index, so latest keeps the signed digest.
+          move() { docker buildx imagetools create -t "$1:latest" "$1@$2"; }
+          jq -r 'to_entries[] | [.key, .value.server, .value.db] | @tsv' <<< "$PINS" |
+            while IFS=$'\t' read -r expansion server db; do
+              move "$REGISTRY/cmangos-$expansion-server" "$server"
+              move "$REGISTRY/cmangos-$expansion-db" "$db"
+            done
+          jq -r 'to_entries[] | [.key, .value.digest] | @tsv' <<< "$IMAGE_PINS" |
+            while IFS=$'\t' read -r image digest; do
+              move "$REGISTRY/cmangos-$image" "$digest"
+            done
+
+  pin:
+    needs: [meta, manifest, e2e]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     # Only main can read the app key in this environment.

@@ -94,10 +94,10 @@ Artifact Hub shows the README outside of this repository. In the README, link to
 | `chart-ci` | pull request, push | lint, render tests, kubeconform, shellcheck, the SRP6 test vectors |
 | `images` | weekly, push to `build/` | builds, signs, and publishes the multi-arch images of the three expansions and `cmangos-mysql` |
 | `pin-merge` | `chart-ci` passes on the pin pull request | fast-forwards `main` to the pin commit, so that the commit keeps its signature |
-| `chart-e2e` | nightly | installs the chart on kind for each expansion with the published images, without client data, and checks the databases and `realmd` |
+| `chart-e2e` | nightly, `images` | installs the chart on kind for each expansion, without client data, and checks the databases and `realmd` |
 | `chart-release` | tag `chart-v*` | signs and pushes the chart to `oci://ghcr.io/christianjacobsen/charts` |
 
-The images workflow publishes the images with the tags `<date>-<core commit>` and `latest`. Then it opens a pull request that pins the new tags and digests of all images in `charts/cmangos/values.yaml`. The tag of `cmangos-mysql` is `<MySQL version>-<date>`. If one expansion fails to build, the workflow pins none of them.
+The images workflow publishes the images with the tag `<date>-<core commit>`, and runs `chart-e2e` on them. If the test passes, the workflow moves `latest` to the new images. Then it opens a pull request that pins the new tags and digests of all images in `charts/cmangos/values.yaml`. The tag of `cmangos-mysql` is `<MySQL version>-<date>`. If one expansion fails to build or to pass the test, the workflow pins none of them. The nightly `chart-e2e` run tests the `latest` images.
 
 ## Releases
 
